@@ -78,7 +78,7 @@ struct Tanach {
     init(_ file: String) {
         var book = "", chapter = 0, verse = 0, index = 0
         var seen: [String: Word] = [:], order: [String] = []
-        for raw in file.split(separator: "\n") {
+        for raw in file.split(whereSeparator: \.isNewline) {
             let line = raw.trimmingCharacters(in: .whitespacesAndNewlines)
             if line.isEmpty { continue }
             if line.hasPrefix("#") { book = String(line.dropFirst()); chapter = 0; continue }
