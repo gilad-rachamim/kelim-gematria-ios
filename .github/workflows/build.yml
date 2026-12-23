@@ -1,0 +1,55 @@
+name: build
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  simulator:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Values match the website
+        run: |
+          swiftc -O Sources/Logic.swift tests/main.swift -o "$RUNNER_TEMP/logic"
+          "$RUNNER_TEMP/logic" tests/reference.json Sources/tanach.txt
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -project Gematria.xcodeproj -scheme Gematria -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build | tail -60
+      - name: Run in simulator
+        run: |
+          mkdir -p shots
+          DEVICE=$(xcrun simctl list devices available | grep -m1 -E '^ +iPhone' | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$DEVICE"
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl install "$DEVICE" build/Build/Products/Debug-iphonesimulator/Gematria.app
+          xcrun simctl launch "$DEVICE" com.hakelim.gematria
+          sleep 15
+          xcrun simctl io "$DEVICE" screenshot shots/1.png
+          xcrun simctl terminate "$DEVICE" com.hakelim.gematria || true
+          xcrun simctl launch "$DEVICE" com.hakelim.gematria -seenGuide YES
+          sleep 6
+          xcrun simctl io "$DEVICE" screenshot shots/2.png
+          xcrun simctl terminate "$DEVICE" com.hakelim.gematria || true
+          xcrun simctl launch "$DEVICE" com.hakelim.gematria -seenGuide YES -shot tanach
+          sleep 15
+          xcrun simctl io "$DEVICE" screenshot shots/3.png
+          xcrun simctl terminate "$DEVICE" com.hakelim.gematria || true
+          xcrun simctl launch "$DEVICE" com.hakelim.gematria -seenGuide YES -shot saved -saved "$(printf 'אהבה\nאחד\nחי\nשלום')"
+          sleep 6
+          xcrun simctl io "$DEVICE" screenshot shots/4.png
+          xcrun simctl ui "$DEVICE" appearance dark
+          xcrun simctl terminate "$DEVICE" com.hakelim.gematria || true
+          xcrun simctl launch "$DEVICE" com.hakelim.gematria -seenGuide YES -text ירושלים -method big
+          sleep 6
+          xcrun simctl io "$DEVICE" screenshot shots/5.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shots
+          path: shots
