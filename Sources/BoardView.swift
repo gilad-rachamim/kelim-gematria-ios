@@ -74,49 +74,57 @@ struct BoardView: View {
         .padding(.top, 4)
     }
 
+    /// כל האותיות נכנסות למסך: קודם אריחים גדולים, אחר כך קטנים, ורק טקסט ארוך נגלל
     private var tiles: some View {
         let chars = Gematria.clean(text)
-        return ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    if chars.isEmpty { Text("כתבו מילה במקלדת").font(.title3.bold()).padding(.vertical, 22) }
-                    ForEach(Array(chars.enumerated()), id: \.offset) { i, c in
-                        if Gematria.value(c, method) > 0 {
-                            VStack(spacing: 0) {
-                                Text(String(c)).font(.system(size: 34, weight: .bold, design: .serif))
-                                Text("\(Gematria.value(c, method))").font(.caption.bold()).monospacedDigit()
-                            }
-                            .frame(minWidth: 46).padding(.vertical, 6).padding(.horizontal, 4)
-                            .block()
-                            .id(i)
-                        } else {
-                            Color.clear.frame(width: 14, height: 1).id(i)
-                        }
-                    }
+        return Group {
+            if chars.isEmpty {
+                Text("כתבו מילה במקלדת").font(.title3.bold())
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    row(chars, width: 46, font: 34)
+                    row(chars, width: 32, font: 25)
+                    ScrollView(.horizontal, showsIndicators: false) { row(chars, width: 32, font: 25) }
+                        .defaultScrollAnchor(.trailing)
                 }
-                .padding(6)
-                .frame(minWidth: UIScreen.main.bounds.width - 24)
             }
-            .onChange(of: text) { proxy.scrollTo(Gematria.clean(text).count - 1) }
         }
+        .frame(maxWidth: .infinity)
         .frame(height: 82)
+    }
+
+    private func row(_ chars: [Character], width: CGFloat, font: CGFloat) -> some View {
+        HStack(spacing: 7) {
+            ForEach(Array(chars.enumerated()), id: \.offset) { _, c in
+                if Gematria.value(c, method) > 0 {
+                    VStack(spacing: 0) {
+                        Text(String(c)).font(.system(size: font, weight: .bold, design: .serif))
+                        Text("\(Gematria.value(c, method))").font(.caption2.bold()).monospacedDigit()
+                    }
+                    .frame(minWidth: width).padding(.vertical, 6).padding(.horizontal, 2)
+                    .block()
+                } else {
+                    Color.clear.frame(width: 10, height: 1)
+                }
+            }
+        }
+        .padding(6)
     }
 
     private var methodBar: some View {
         VStack(spacing: 6) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(Method.allCases) { m in
-                        Button { methodRaw = m.rawValue; taps += 1 } label: {
-                            Text(m.title).font(.subheadline.bold()).padding(.horizontal, 12).padding(.vertical, 8)
-                                .foregroundStyle(m == method ? Color.page : Color.ink)
-                                .background(m == method ? Color.ink : Color.clear, in: Capsule())
-                                .overlay(Capsule().stroke(Color.ink, lineWidth: 2))
-                        }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+                ForEach(Method.allCases) { m in
+                    Button { methodRaw = m.rawValue; taps += 1 } label: {
+                        Text(m.title).font(.subheadline.bold()).lineLimit(1).minimumScaleFactor(0.8)
+                            .frame(maxWidth: .infinity).padding(.vertical, 7)
+                            .foregroundStyle(m == method ? Color.page : Color.ink)
+                            .background(m == method ? Color.ink : Color.clear, in: Capsule())
+                            .overlay(Capsule().stroke(Color.ink, lineWidth: 2))
                     }
                 }
-                .padding(2)
             }
+            .padding(.horizontal, 2)
             Text(method.explain).font(.footnote)
         }
     }
