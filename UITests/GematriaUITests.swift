@@ -61,7 +61,7 @@ final class GematriaUITests: XCTestCase {
     }
 
     private func total(_ n: Int, file: StaticString = #filePath, line: UInt = #line) {
-        let e = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", loose("ערך: \(n)").replacingOccurrences(of: "]*", with: ",]*"))) // מספר גדול מוצג עם פסיק: 4,000.firstMatch
+        let e = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", loose("ערך: \(n)").replacingOccurrences(of: "]*", with: ",]*"))).firstMatch // מספר גדול מוצג עם פסיק: 4,000
         if !e.waitForExistence(timeout: 8) {
             shot("total-\(n)")
             print("TREE \(app.debugDescription)")
