@@ -31,6 +31,8 @@ extension View {
 
 @main
 struct GematriaApp: App {
+    init() { TestHooks.reset() }
+
     var body: some Scene {
         WindowGroup {
             BoardView()
