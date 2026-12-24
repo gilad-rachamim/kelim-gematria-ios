@@ -1,4 +1,5 @@
 import XCTest
+import enum Gematria.Method
 @testable import Gematria
 
 final class GematriaTests: XCTestCase {
