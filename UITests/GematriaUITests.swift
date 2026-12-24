@@ -32,8 +32,13 @@ final class GematriaUITests: XCTestCase {
         } catch { print("AUDIT \(name): failed to run \(error)") }
     }
 
+    /// ‏SwiftUI עוטף ערכים משובצים בתווי כיווניות בלתי נראים; מתעלמים מהם בהשוואה
+    private func loose(_ s: String) -> String {
+        s.map { NSRegularExpression.escapedPattern(for: String($0)) }.joined(separator: "[\\u200e\\u200f\\u2066-\\u2069]*")
+    }
+
     private func any(_ part: String) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
+        app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES %@", "(?s).*" + loose(part) + ".*")).firstMatch
     }
 
     /// מה שכן על המסך, בשורה אחת, כדי שהכשל יהיה קריא בלוג
@@ -56,11 +61,11 @@ final class GematriaUITests: XCTestCase {
     }
 
     private func total(_ n: Int, file: StaticString = #filePath, line: UInt = #line) {
-        let e = app.staticTexts["ערך: \(n)"]
+        let e = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", loose("ערך: \(n)"))).firstMatch
         if !e.waitForExistence(timeout: 8) {
             shot("total-\(n)")
             print("TREE \(app.debugDescription)")
-            XCTFail("total is not \(n)", file: file, line: line)
+            XCTFail("total is not \(n) | have: \(dump())", file: file, line: line)
         }
     }
 
