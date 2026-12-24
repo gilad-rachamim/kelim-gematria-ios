@@ -116,7 +116,7 @@ struct BoardView: View {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
                 ForEach(Method.allCases) { m in
                     Button { methodRaw = m.rawValue; taps += 1 } label: {
-                        Text(m.title).font(.subheadline.bold()).lineLimit(1).minimumScaleFactor(0.8)
+                        Text(m.title).font(.subheadline.bold()).lineLimit(1).minimumScaleFactor(0.55)
                             .frame(maxWidth: .infinity).padding(.vertical, 7)
                             .foregroundStyle(m == method ? Color.page : Color.ink)
                             .background(m == method ? Color.ink : Color.clear, in: Capsule())
