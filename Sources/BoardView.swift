@@ -184,7 +184,8 @@ struct BoardView: View {
     }
 
     private func save() {
-        let word = text.trimmingCharacters(in: .whitespaces)
+        // הדבקה של כמה שורות נשמרת כביטוי אחד, כי הרשימה השמורה מופרדת בשורות
+        let word = text.components(separatedBy: .newlines).filter { !$0.isEmpty }.joined(separator: " ").trimmingCharacters(in: .whitespaces)
         guard !word.isEmpty else { return }
         savedRaw = ([word] + saved.filter { $0 != word }).prefix(100).joined(separator: "\n")
         taps += 1
